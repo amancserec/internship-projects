@@ -1,0 +1,49 @@
+# Ansible Playbook for Auto-Recovery
+# This playbook is triggered by the webhook receiver when alerts fire
+
+---
+- name: Auto-Recovery Playbook
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    alert_name: "{{ alert | default('Unknown') }}"
+
+  tasks:
+    - name: Log recovery attempt
+      debug:
+        msg: "Starting recovery for alert: {{ alert_name }}"
+
+    - name: Restart web service container
+      community.docker.docker_container:
+        name: sample-web-service
+        state: started
+      when: alert_name == 'ServiceDown'
+      ignore_errors: true
+
+    - name: Wait for service to be healthy
+      uri:
+        url: http://localhost:8080/health
+        method: GET
+        status_code: 200
+      register: health_check
+      retries: 5
+      delay: 5
+      until: health_check.status == 200
+      when: alert_name == 'ServiceDown'
+      ignore_errors: true
+
+    - name: Log high CPU alert
+      debug:
+        msg: "High CPU alert received. Consider scaling up resources."
+      when: alert_name == 'HighCPU'
+
+    - name: Log high memory alert
+      debug:
+        msg: "High memory alert received. Consider restarting memory-intensive services."
+      when: alert_name == 'HighMemory'
+
+    - name: Recovery complete
+      debug:
+        msg: "Recovery playbook completed for: {{ alert_name }}"

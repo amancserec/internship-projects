@@ -1,0 +1,30 @@
+# Prometheus Alert Rules
+groups:
+  - name: service_health
+    rules:
+      - alert: ServiceDown
+        expr: service_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service is down"
+          description: "The monitored service has been down for more than 30 seconds."
+
+      - alert: HighCPU
+        expr: cpu_usage_percent > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage has been above 85% for more than 2 minutes. Current value: {{ $value }}%"
+
+      - alert: HighMemory
+        expr: memory_usage_percent > 90
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage has been above 90% for more than 2 minutes. Current value: {{ $value }}%"
